@@ -68,30 +68,12 @@
 #define REG_RXBYTES        0x3b
 #define REG_RCCTRL0_STATUS 0x3d
 
-enum State {
-  STATE_IDLE              = 0,
-  STATE_RX                = 1,
-  STATE_TX                = 2,
-  STATE_FSTXON            = 3,
-  STATE_CALIB             = 4,
-  STATE_SETTLING          = 5,
-  STATE_RXFIFO_OVERFLOW   = 6,
-  STATE_TXFIFO_UNDERFLOW  = 7,
-};
-
 enum Modulation {
   MOD_2FSK    = 0,
   MOD_GFSK    = 1,
   MOD_ASK_OOK = 3,
   MOD_4FSK    = 4,
   MOD_MSK     = 7
-};
-
-enum FreqBand {
-  FREQ_BAND_315 = 0,
-  FREQ_BAND_433 = 1,
-  FREQ_BAND_868 = 2,
-  FREQ_BAND_915 = 3,
 };
 
 enum PowerMW {
@@ -112,29 +94,10 @@ enum SyncMode {
   SYNC_MODE_30_32_CS       = 7,  /* 30/32 + carrier-sense above threshold */
 };
 
-static const double freqTable[][2] = {
-  [FREQ_BAND_315] = { 300.0, 348.0 },
-  [FREQ_BAND_433] = { 387.0, 464.0 },
-  [FREQ_BAND_868] = { 779.0, 891.5 },
-  [FREQ_BAND_915] = { 896.6, 928.0 },
-};
-
-static const double drateTable[][2] = {
-  [MOD_2FSK]    = {  0.6, 500.0 },
-  [MOD_GFSK]    = {  0.6, 250.0 },
-  [2]           = {  0.0, 0.0   }, 
-  [MOD_ASK_OOK] = {  0.6, 250.0 },
-  [MOD_4FSK]    = {  0.6, 300.0 },
-  [5]           = {  0.0, 0.0   },
-  [6]           = {  0.0, 0.0   },
-  [MOD_MSK]     = { 26.0, 500.0 }
-};
-
-static const uint8_t pwrTable[][8] = {
-  [FREQ_BAND_315] = { 0x12, 0x0d, 0x1c, 0x34, 0x51, 0x85, 0xcb, 0xc2 },
-  [FREQ_BAND_433] = { 0x12, 0x0e, 0x1d, 0x34, 0x60, 0x84, 0xc8, 0xc0 },
-  [FREQ_BAND_868] = { 0x03, 0x0f, 0x1e, 0x27, 0x50, 0x81, 0xcb, 0xc2 },
-  [FREQ_BAND_915] = { 0x03, 0x0e, 0x1e, 0x27, 0x8e, 0xcd, 0xc7, 0xc0 },
+enum PktLenMode {
+  PKTLEN_FIXED     = 0,
+  PKTLEN_VARIABLE  = 1,
+  // CC1101_PKTLEN_INFINITE  = 2,
 };
 
 class CC1101 {
@@ -155,31 +118,74 @@ class CC1101 {
       mod(MOD_2FSK),
       freq(433.8),
       drate(4.0),
-      pwr(POWER_1MW),
+      pwr(POWER_3MW),
       addr(0),
       pktLen(4),
+      pktLenMode(PKTLEN_FIXED),
       syncMode(SYNC_MODE_16_16),
       syncWord(0x1234),
       preambleLen(64),
-      isCRC(true), 
+      isCRC(false), 
       isFEC(false),
       isAutoCalib(true),
       isManchester(false),
-      isAppendStatus(true),
-      isDataWhitening(false),
-      isVariablePktLen(false) {};
+      isAppendStatus(false),
+      isDataWhitening(false) {};
 
   int8_t partnum = -1, version = -1;
   uint8_t rssi, lqi;
 
-  bool init();
+  bool begin();
 
   bool read(uint8_t *buff);
   bool write(uint8_t *buff);
-  bool link(uint8_t *txBuff, uint8_t *rxBuff, const uint16_t timeoutMs = 500);
-  void link2(uint8_t *txBuff, uint8_t *rxBuff, const uint16_t timeoutMs = 500);
+  // bool link(uint8_t *txBuff, uint8_t *rxBuff, const uint16_t timeoutMs = 500);
+  // void link2(uint8_t *txBuff, uint8_t *rxBuff, const uint16_t timeoutMs = 500);
 
   private: 
+enum State {
+  STATE_IDLE              = 0,
+  STATE_RX                = 1,
+  STATE_TX                = 2,
+  STATE_FSTXON            = 3,
+  STATE_CALIB             = 4,
+  STATE_SETTLING          = 5,
+  STATE_RXFIFO_OVERFLOW   = 6,
+  STATE_TXFIFO_UNDERFLOW  = 7,
+};
+
+enum FreqBand {
+  FREQ_BAND_315 = 0,
+  FREQ_BAND_433 = 1,
+  FREQ_BAND_868 = 2,
+  FREQ_BAND_915 = 3,
+};
+
+inline static const double freqTable[][2] = {
+  [FREQ_BAND_315] = { 300.0, 348.0 },
+  [FREQ_BAND_433] = { 387.0, 464.0 },
+  [FREQ_BAND_868] = { 779.0, 891.5 },
+  [FREQ_BAND_915] = { 896.6, 928.0 },
+};
+
+inline static const double drateTable[][2] = {
+  [MOD_2FSK]    = {  0.6, 500.0 },
+  [MOD_GFSK]    = {  0.6, 250.0 },
+  [2]           = {  0.0, 0.0   }, 
+  [MOD_ASK_OOK] = {  0.6, 250.0 },
+  [MOD_4FSK]    = {  0.6, 300.0 },
+  [5]           = {  0.0, 0.0   },
+  [6]           = {  0.0, 0.0   },
+  [MOD_MSK]     = { 26.0, 500.0 }
+};
+
+inline static const uint8_t pwrTable[][8] = {
+  [FREQ_BAND_315] = { 0x12, 0x0d, 0x1c, 0x34, 0x51, 0x85, 0xcb, 0xc2 },
+  [FREQ_BAND_433] = { 0x12, 0x0e, 0x1d, 0x34, 0x60, 0x84, 0xc8, 0xc0 },
+  [FREQ_BAND_868] = { 0x03, 0x0f, 0x1e, 0x27, 0x50, 0x81, 0xcb, 0xc2 },
+  [FREQ_BAND_915] = { 0x03, 0x0e, 0x1e, 0x27, 0x8e, 0xcd, 0xc7, 0xc0 },
+};
+
     uint8_t sck, miso, mosi, ss;
     SPIClass &spi;
     SPISettings spiSettings;
@@ -188,28 +194,22 @@ class CC1101 {
     SyncMode syncMode;
     PowerMW pwr;
     FreqBand freqBand;
+    PktLenMode pktLenMode;
     double freq, drate;
     uint8_t pktLen, preambleLen;
     uint16_t syncWord;
     byte addr;
-    uint8_t state;
+    // uint8_t state;
     bool isCRC, 
          isFEC,
          isAutoCalib,
          isManchester,
          isAppendStatus,
-         isDataWhitening,
-         isVariablePktLen;
+         isDataWhitening;
     int8_t pwrIdx = -1, preambleIdx = -1;
+    bool isVariablePktLen = pktLenMode == PKTLEN_VARIABLE;
 
-    bool getChipInfo();
-    void start();
-    void stop();
-
-    void reset();
-    void flushRxBuff();
-    void flushTxBuff();
-
+    void setCCA(bool en);
     void setCRC(bool en);
     void setFEC(bool en);
     void setAddr(byte addr);
@@ -218,36 +218,44 @@ class CC1101 {
     void setManchester(bool en);
     void setAppendStatus(bool en);
     void setDataWhitening(bool en);
-    void setVariablePktLen(bool en, uint8_t pktLen);
+    void setPktLen(uint8_t len);
+    void setPktLenMode(PktLenMode mode);
     void setMod(Modulation mod);
     void setFreq(double freq);
     void setDrate(double drate);
     void setPwr(FreqBand freqBand, PowerMW pwr, const uint8_t pwrTable[][8]);
-    void setRxState();
-    void setTxState();
-    void setIdleState();
-    void setTwoWay();
 
-    byte getState();
     bool getFreqBand(double freq, const double freqTable[][2]);
     uint8_t getPreambleIdx(uint8_t len);
 
-    void waitForState(State state = STATE_IDLE);
-    void waitForRxBytes();
-    bool enoughRxBytes();
+    // void waitForRxBytes();
+    // bool enoughRxBytes();
+    // void setIdleState();
+    // void setRxState();
+    // void setTxState();
+    // void setTwoWay();
 
-    void readRxFifo(uint8_t *buff);
+    void start();
+    void stop();
+    void reset();
+    void flushRxBuff();
+    void flushTxBuff();
+    bool getChipInfo();
+    uint8_t getState();
+    void setState(State state = STATE_IDLE);
+    void waitForState(State state = STATE_IDLE);
+    bool readRxFifo(uint8_t *buff);
     void writeTxFifo(uint8_t *buff);
 
-    byte readReg(byte addr);
-    byte readStatusReg(byte addr);
-    byte readRegField(byte addr, byte hi, byte lo);
-    void readRegBurst(byte addr, uint8_t *buff, size_t size);
-
-    void writeReg(byte addr, byte val);
-    void writeStatusReg(byte addr);
-    void writeRegField(byte addr, byte val, byte hi, byte lo);
-    void writeRegBurst(byte addr, uint8_t *buff, size_t size);
+    uint8_t strobe(byte addr);
+    uint8_t readReg(byte addr);
+    uint8_t readStatusReg(byte addr);
+    uint8_t readRegField(byte addr, byte hi, byte lo);
+    void readRegBurst(byte addr, uint8_t *buff, size_t len);
+    void writeReg(byte addr, uint8_t val);
+    // void writeStatusReg(byte addr);
+    void writeRegField(byte addr, byte hi, byte lo, uint8_t val);
+    void writeRegBurst(byte addr, uint8_t *buff, size_t len);
 };
 
 #endif

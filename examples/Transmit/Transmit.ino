@@ -1,14 +1,16 @@
 #include <SPI.h>
 #include <FastRadio.h>
 
-#define SCK 14
-#define MISO 12
-#define MOSI 13
-#define SS 15
+// #define SCK 14
+// #define MISO 12
+// #define MOSI 13
+// #define SS 15
+#define MISO 4
+#define MOSI 15
+#define SCK 6
+#define SS 17
 
-#define LED_PIN 2
-
-Radio radio;
+CC1101 radio(SCK, MISO, MOSI, SS);
 
 byte txBuff[4] = { 200, 201, 202, 203 };
 
@@ -24,22 +26,20 @@ void setup() {
   pinMode(MOSI, OUTPUT);
   pinMode(SS, OUTPUT);
 
-  pinMode(LED_PIN, OUTPUT);
-
   digitalWrite(SS, HIGH);
 
-  SPI.begin();
+  // SPI.begin();
+  SPI.begin(SCK, MISO, MOSI, SS);
 
-  while (!radio.init()) {
-    Serial.println("Radio not found!");
+  Serial.print("Looking for radio");
+  while (!radio.begin()) {
+    Serial.print(".");
     delay(2000);
   }
-
-  Serial.println("Radio initialized!");
+  Serial.printf("\nRadio initialized! [%d, %d]\n", radio.partnum, radio.version);
 }
 
 void loop() {
-  digitalWrite(LED_PIN, LOW);
   if (radio.write(txBuff)) {
     Serial.print("Sent: [");
     for (int i = 0; i < sizeof(txBuff); i++) {
@@ -51,7 +51,6 @@ void loop() {
   } else {
     Serial.println("Error sending packet");
   }
-  digitalWrite(LED_PIN, HIGH);
 
   delay(2000);
 }
