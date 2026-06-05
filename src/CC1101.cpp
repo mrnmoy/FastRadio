@@ -14,7 +14,7 @@ bool CC1101::begin() {
   setDrate(drate);
   setPwr(freqBand, pwr, pwrTable);
 
-  setCCA(true);
+  // setCCA(true);
   setAddr(addr);
   setCRC(isCRC);
   setFEC(isFEC);
@@ -30,41 +30,48 @@ bool CC1101::begin() {
 }
 
 bool CC1101::read(uint8_t *buff){
-  if (getState() == STATE_RX) return false;
+  // if (getState() == STATE_RX) {
+  //   Serial.print("State is still rx, bytes in rxfifo: ");
+  //   Serial.println(readStatusReg(REG_RXBYTES));
+  //   yield();
+  //   delay(500);
+  //   return false;
+  // };
+  // bool isRead = readRxFifo(buff);
+  // setState();
+  // flushRxBuff();
+  // setState(STATE_RX);
+  // return isRead;
+
+  if (getState() == STATE_RX) {
+    return false;
+  }
   bool isRead = readRxFifo(buff);
-  setState();
+  setState(STATE_IDLE);
   flushRxBuff();
   setState(STATE_RX);
-  return isRead;
-
-  // setIdleState();
-  // flushRxBuff();
-  // setRxState();
-  // waitForRxBytes();
-  // readRxFifo(buff);
-  // waitForState();
-  // return true;
+  return true;
 };
 bool CC1101::write(uint8_t *buff){
-  if (readStatusReg(REG_TXBYTES) != 0 || getState() != STATE_RX) {
-    setState(STATE_IDLE);
-    flushRxBuff();
-    flushTxBuff();
-  }
+  // if (readStatusReg(REG_TXBYTES) != 0 || getState() != STATE_RX) {
+  //   setState(STATE_IDLE);
+  //   flushRxBuff();
+  //   flushTxBuff();
+  // }
+  // setState(STATE_IDLE);
+  // setState(STATE_TX);
+  // writeTxFifo(buff);
+  // waitForState();
+  // flushTxBuff();
+  // setState(STATE_RX);
+  // return true;
+
   setState(STATE_IDLE);
+  flushTxBuff();
   setState(STATE_TX);
   writeTxFifo(buff);
   waitForState();
-  flushTxBuff();
-  setState(STATE_RX);
   return true;
-
-  // setIdleState();
-  // flushTxBuff();
-  // setTxState();
-  // writeTxFifo(buff);
-  // waitForState();
-  // return true;
 };
 // bool CC1101::link(uint8_t *txBuff, uint8_t *rxBuff, const uint16_t timeoutMs) {
 //   uint32_t lastMillis = millis();
@@ -313,12 +320,12 @@ void CC1101::reset() {
   strobe(REG_RES);
 }
 void CC1101::flushRxBuff(){
-  if(getState() != (STATE_IDLE || STATE_RXFIFO_OVERFLOW)) return;
+  if(getState() != (STATE_IDLE || STATE_RXFIFO_OVERFLOW)) setState(STATE_IDLE);
   strobe(REG_FRX);
   delayMicroseconds(50);
 };
 void CC1101::flushTxBuff(){
-  if(getState() != (STATE_IDLE || STATE_TXFIFO_UNDERFLOW)) return;
+  if(getState() != (STATE_IDLE || STATE_TXFIFO_UNDERFLOW)) setState(STATE_IDLE);
   strobe(REG_FTX);
   delayMicroseconds(50);
 };
@@ -365,13 +372,13 @@ void CC1101::setState(State state) {
 void CC1101::waitForState(State state) {
   while (getState() != state){
     delayMicroseconds(50);
-    Serial.printf("waiting for state: %d, currentState: %d", state, getState());
-    Serial.println();
+    // Serial.printf("waiting for state: %d, currentState: %d", state, getState());
+    // Serial.println();
   };
 };
 bool CC1101::readRxFifo(uint8_t *buff) {
   uint8_t len = isVariablePktLen ? readReg(REG_FIFO) : pktLen;
-  if(addr) (void)readReg(REG_FIFO);
+  if(addr != 0) (void)readReg(REG_FIFO);
   if (readRegField(REG_RXBYTES, 6, 0) < len) return false;
   readRegBurst(REG_FIFO, buff, len);
   if(isAppendStatus) {
@@ -387,7 +394,7 @@ bool CC1101::readRxFifo(uint8_t *buff) {
 void CC1101::writeTxFifo(uint8_t *buff) {
   uint8_t len = isVariablePktLen ? sizeof(buff) : pktLen;
   if (isVariablePktLen) writeReg(REG_FIFO, len);
-  if (addr) writeReg(REG_FIFO, addr);
+  if (addr != 0) writeReg(REG_FIFO, addr);
   // writeReg(REG_FIFO, len);
   writeRegBurst(REG_FIFO, buff, len);
 };
@@ -400,8 +407,8 @@ uint8_t CC1101::strobe(byte addr) {
 };
 uint8_t CC1101::readReg(byte addr) {
   start();
-  spi.transfer(0x80 | (addr & 0b111111));
-  // spi.transfer(addr | READ);
+  // spi.transfer(0x80 | (addr & 0b111111));
+  spi.transfer(addr | READ);
   uint8_t data = spi.transfer(WRITE);
   stop();
 
@@ -423,8 +430,8 @@ uint8_t CC1101::readRegField(byte addr, byte hi, byte lo){
 };
 void CC1101::readRegBurst(byte addr, uint8_t *buff, size_t len){
   start();
-  spi.transfer(0x80 | 0x40 | (addr & 0b111111));
-  // spi.transfer(addr | READ_BURST);
+  // spi.transfer(0x80 | 0x40 | (addr & 0b111111));
+  spi.transfer(addr | READ_BURST);
   for (uint8_t i = 0; i < len; i++) {
     buff[i] = spi.transfer(WRITE);
   }
@@ -433,8 +440,8 @@ void CC1101::readRegBurst(byte addr, uint8_t *buff, size_t len){
 
 void CC1101::writeReg(byte addr, uint8_t val){
   start();
-    spi.transfer(0x00 | (addr & 0b111111));
-    // spi.transfer(addr);
+    // spi.transfer(0x00 | (addr & 0b111111));
+    spi.transfer(addr | WRITE);
     spi.transfer(val);
   stop();
 };
@@ -452,8 +459,8 @@ void CC1101::writeRegField(byte addr, byte hi, byte lo, uint8_t val){
 };
 void CC1101::writeRegBurst(byte addr, uint8_t *buff, size_t len){
   start();
-    spi.transfer(0x00 | 0x40 | (addr & 0b111111));
-    // spi.transfer(addr | WRITE_BURST);
+    // spi.transfer(0x00 | 0x40 | (addr & 0b111111));
+    spi.transfer(addr | WRITE_BURST);
     for (uint8_t i = 0; i < len; i++) {
        spi.transfer(buff[i]);
     }

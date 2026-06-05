@@ -10,7 +10,7 @@
 #define SCK 6
 #define SS 17
 
-CC1101 radio(SCK, MISO, MOSI, SS);
+CC1101 radio(SS, MISO);
 
 byte txBuff[4] = { 200, 201, 202, 203 };
 

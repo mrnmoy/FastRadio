@@ -103,21 +103,17 @@ enum PktLenMode {
 class CC1101 {
   public:
     CC1101(
-        int8_t sck = SCK,
-        int8_t miso = MISO,
-        int8_t mosi = MOSI,
         int8_t ss = SS,
+        int8_t miso = MISO,
         SPIClass &spi = SPI
         ):
-      sck(sck),
       miso(miso),
-      mosi(mosi),
       ss(ss),
       spi(spi),
       spiSettings(SPI_MAX_FREQ, SPI_DATA_ORDER, SPI_DATA_MODE),
       mod(MOD_2FSK),
       freq(433.8),
-      drate(4.0),
+      drate(30.0),
       pwr(POWER_3MW),
       addr(0),
       pktLen(4),
@@ -125,11 +121,11 @@ class CC1101 {
       syncMode(SYNC_MODE_16_16),
       syncWord(0x1234),
       preambleLen(64),
-      isCRC(false), 
+      isCRC(true), 
       isFEC(false),
       isAutoCalib(true),
-      isManchester(false),
-      isAppendStatus(false),
+      isManchester(true),
+      isAppendStatus(true),
       isDataWhitening(false) {};
 
   int8_t partnum = -1, version = -1;
@@ -186,7 +182,7 @@ inline static const uint8_t pwrTable[][8] = {
   [FREQ_BAND_915] = { 0x03, 0x0e, 0x1e, 0x27, 0x8e, 0xcd, 0xc7, 0xc0 },
 };
 
-    uint8_t sck, miso, mosi, ss;
+    byte miso, ss;
     SPIClass &spi;
     SPISettings spiSettings;
 

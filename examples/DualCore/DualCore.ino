@@ -49,7 +49,7 @@ void txTask(void *pvParameters) {
   Serial.println(xPortGetCoreID());
 
   SPIClass fspi(FSPI);
-  CC1101 radio(FSPI_SCK, FSPI_MISO, FSPI_MOSI, TX_SS, fspi);
+  CC1101 radio(TX_SS, FSPI_MISO, fspi);
   // CC1101 radio(CC1101_MOD_2FSK,         // mod
   //              433.8,                   // freq
   //              30,                      // drate
@@ -106,7 +106,7 @@ void rxTask(void *pvParameters) {
   Serial.println(xPortGetCoreID());
 
   SPIClass hspi(HSPI);
-  CC1101 radio(HSPI_SCK, HSPI_MISO, HSPI_MOSI, RX_SS, hspi);
+  CC1101 radio(RX_SS, HSPI_MISO, hspi);
   // CC1101 radio(CC1101_MOD_2FSK,         // mod
   //              433.8,                   // freq
   //              30,                      // drate
